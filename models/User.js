@@ -1,3 +1,4 @@
+// user can log in with a password, GitHub, or both; email links the two
 const { Schema, model } = require("mongoose");
 const bcrypt = require("bcrypt");
 
@@ -15,24 +16,26 @@ const userSchema = new Schema({
     type: String,
     minlength: 8,
     required: function () {
-      return !this.githubId;
+      return !this.githubId; // only required when there's no GitHub login
     },
   },
   githubId: { type: String, unique: true, sparse: true },
 });
 
-userSchema.pre("save", async function (next) {
-  if (this.password && (this.isNew || this.isModified("password"))) {
+// scramble the password before saving (only if there is one and it changed)
+userSchema.pre("save", async function () {
+  if (this.password && this.isModified("password")) {
     this.password = await bcrypt.hash(this.password, 10);
   }
 });
-next();
 
+// check a typed password against the scrambled one
 userSchema.methods.isCorrectPassword = async function (password) {
   if (!this.password) return false;
   return bcrypt.compare(password, this.password);
 };
 
+// never send the password hash back in a response
 userSchema.set("toJSON", {
   transform: (doc, ret) => {
     delete ret.password;
