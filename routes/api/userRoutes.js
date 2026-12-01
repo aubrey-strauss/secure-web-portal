@@ -43,4 +43,31 @@ router.post("/login", async (req, res) => {
 // GET /api/users/auth/github - send user to GitHub to log in
 router.get("/auth/github", passport.authenticate("github", { session: false }));
 
+// GET /api/users/auth/github/callback - GitHub sends user back here
+router.get(
+  "/auth/github/callback",
+  passport.authenticate("github", {
+    session: false,
+    failureRedirect: "/api/users/auth/failure",
+  }),
+  (req, res) => {
+    const token = signToken(req.user);
+    res.redirect(`/api/users/auth/success?token=${token}`);
+  },
+);
+
+// GET /api/users/auth/success - shows token after GitHub login
+router.get("/auth/success", (req, res) => {
+  res.json({
+    message:
+      "GitHub login worked! Send this token as: Authorization: Bearer <token>",
+    token: req.query.token,
+  });
+});
+
+// GET /api/users/auth/failure - GitHub login didn't work
+router.get("/auth/failure", (req, res) => {
+  res.status(401).json({ message: "GitHub login failed" });
+});
+
 module.exports = router;
