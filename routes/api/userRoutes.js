@@ -2,6 +2,7 @@
 const router = require("express").Router();
 const { User } = require("../../models");
 const { signToken } = require("../../utils/auth");
+const passport = require("passport");
 
 // POST /api/users/register - create a local account and return a token
 router.post("/register", async (req, res) => {
@@ -38,5 +39,8 @@ router.post("/login", async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
+
+// GET /api/users/auth/github - send user to GitHub to log in
+router.get("/auth/github", passport.authenticate("github", { session: false }));
 
 module.exports = router;
