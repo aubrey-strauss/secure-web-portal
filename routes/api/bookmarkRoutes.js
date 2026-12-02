@@ -68,4 +68,25 @@ router.put("/:id", async (req, res) => {
   }
 });
 
+// DELETE /api/bookmarks/:id
+router.delete("/:id", async (req, res) => {
+  try {
+    const bookmark = await Bookmark.findById(req.params.id);
+    if (!bookmark) {
+      return res
+        .status(404)
+        .json({ message: "No bookmark found with this id!" });
+    }
+    if (bookmark.user.toString() !== req.user._id) {
+      return res
+        .status(403)
+        .json({ message: "User is not authorized to delete this bookmark." });
+    }
+    await Bookmark.findByIdAndDelete(req.params.id);
+    res.json({ message: "Bookmark deleted!" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 module.exports = router;
