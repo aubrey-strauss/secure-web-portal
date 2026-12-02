@@ -1,32 +1,70 @@
-// bookmark routes: every route here needs a logged-in user, and users only touch their own bookmarks
 const router = require("express").Router();
 const { Bookmark } = require("../../models");
 const { authMiddleware } = require("../../utils/auth");
 
-// Apply authMiddleware to all routes in this file
 router.use(authMiddleware);
 
-// POST /api/bookmarks - create a bookmark owned by the logged-in user
+// POST /api/bookmarks
 router.post("/", async (req, res) => {
   try {
-    const bookmark = await Bookmark.create({
-      // NEW: Bookmark instead of Note
-      ...req.body,
-      user: req.user._id, // owner comes from the login token, not the request
-    });
+    const bookmark = await Bookmark.create({ ...req.body, user: req.user._id });
     res.status(201).json(bookmark);
   } catch (err) {
-    res.status(400).json({ message: err.message }); // NEW: readable error message
+    res.status(400).json({ message: err.message });
   }
 });
 
-// GET /api/bookmarks - get only the logged-in user's bookmarks
+// GET /api/bookmarks
 router.get("/", async (req, res) => {
   try {
-    const bookmarks = await Bookmark.find({ user: req.user._id }); // only bookmarks this user owns
+    const bookmarks = await Bookmark.find({ user: req.user._id });
     res.json(bookmarks);
   } catch (err) {
     res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/bookmarks/:id
+router.get("/:id", async (req, res) => {
+  // NEW: ":id" is a blank the URL fills in
+  try {
+    const bookmark = await Bookmark.findById(req.params.id); // NEW: look up that one bookmark
+    if (!bookmark) {
+      return res
+        .status(404)
+        .json({ message: "No bookmark found with this id!" }); // NEW: it doesn't exist
+    }
+    if (bookmark.user.toString() !== req.user._id) {
+      return res
+        .status(403)
+        .json({ message: "User is not authorized to view this bookmark." }); // NEW: it's not yours
+    }
+    res.json(bookmark); // NEW: it's yours, so send it
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// PUT /api/bookmarks/:id
+router.put("/:id", async (req, res) => {
+  try {
+    const bookmark = await Bookmark.findById(req.params.id);
+    if (!bookmark) {
+      return res
+        .status(404)
+        .json({ message: "No bookmark found with this id!" });
+    }
+    if (bookmark.user.toString() !== req.user._id) {
+      return res
+        .status(403)
+        .json({ message: "User is not authorized to update this bookmark." });
+    }
+    const updated = await Bookmark.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+    });
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
   }
 });
 
